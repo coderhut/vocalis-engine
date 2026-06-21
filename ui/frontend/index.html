@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vocalis Engine</title>
+  <meta name="description" content="Local GPU-accelerated AI voice processing — convert, mimic, and enhance voices." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+
+  <!-- ── Title Bar ─────────────────────────────────────────────────────────── -->
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="titlebar-left">
+      <div class="app-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 1C12 1 4 5 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 5 12 1 12 1Z" stroke="url(#grad1)" stroke-width="1.5"/>
+          <path d="M8 12C8 12 9.5 9 12 9C14.5 9 16 12 16 12C16 12 14.5 15 12 15C9.5 15 8 12 8 12Z" fill="url(#grad1)"/>
+          <circle cx="12" cy="12" r="2" fill="white"/>
+          <defs>
+            <linearGradient id="grad1" x1="4" y1="1" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#a78bfa"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="app-name">Vocalis Engine</span>
+    </div>
+    <div class="titlebar-right">
+      <div class="gpu-badge" id="gpuBadge">
+        <span class="gpu-dot"></span>
+        <span id="gpuLabel">Checking GPU...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main Layout ────────────────────────────────────────────────────────── -->
+  <main class="app-layout">
+
+    <!-- ── Left Panel : Controls ──────────────────────────────────────────── -->
+    <aside class="panel panel-controls">
+
+      <!-- Mode Selector -->
+      <section class="control-section">
+        <label class="section-label">Processing Mode</label>
+        <div class="mode-switcher" id="modeSwitcher">
+          <button class="mode-btn active" id="modePreset" data-mode="preset">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" fill="currentColor"/></svg>
+            Preset Voice
+          </button>
+          <button class="mode-btn" id="modeMimic" data-mode="mimic">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z" fill="currentColor"/></svg>
+            Instant Mimic
+          </button>
+        </div>
+      </section>
+
+      <!-- ── Preset Controls (Mode A) ───────────────────────────────────── -->
+      <div id="presetControls">
+
+        <section class="control-section">
+          <label class="section-label" for="modelSelect">Voice Model</label>
+          <div class="select-wrapper">
+            <select id="modelSelect" class="styled-select">
+              <option value="">Loading models...</option>
+            </select>
+            <svg class="select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshModels" title="Refresh model list">↻ Refresh</button>
+        </section>
+
+        <section class="control-section">
+          <label class="section-label">
+            Pitch Shift
+            <span class="value-badge" id="pitchValue">0 st</span>
+          </label>
+          <div class="slider-track">
+            <input type="range" id="pitchSlider" class="styled-slider" min="-12" max="12" value="0" step="1" />
+            <div class="slider-labels">
+              <span>−12</span>
+              <span>0</span>
+              <span>+12</span>
+            </div>
+          </div>
+          <div class="pitch-hints">
+            <span class="hint">▼ Female→Male</span>
+            <span class="hint">▲ Male→Female</span>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <label class="section-label">Target Gender</label>
+          <div class="gender-toggle">
+            <button class="gender-btn" id="genderFemale" data-gender="female">♀ Female</button>
+            <button class="gender-btn active" id="genderMale" data-gender="male">♂ Male</button>
+          </div>
+          <p class="hint-text">Shapes the EQ curve of the mastered output.</p>
+        </section>
+
+      </div>
+
+      <!-- ── Mimic Controls (Mode B) ────────────────────────────────────── -->
+      <div id="mimicControls" class="hidden">
+
+        <section class="control-section">
+          <label class="section-label">Reference Voice Clip</label>
+          <p class="hint-text">Upload a 5–10 second audio clip of the voice to mimic.</p>
+          <div class="drop-zone drop-zone-sm" id="referenceDropZone">
+            <div class="drop-zone-inner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" fill="currentColor" opacity="0.5"/><path d="M19 11c-.55 0-1 .45-1 1-0 3.31-2.69 6-6 6s-6-2.69-6-6c0-.55-.45-1-1-1s-1 .45-1 1c0 3.92 2.92 7.17 6.75 7.72V21H9c-.55 0-1 .45-1 1s.45 1 1 1h6c.55 0 1-.45 1-1s-.45-1-1-1h-1.75v-1.28C16.08 19.17 19 15.92 19 12c0-.55-.45-1-1-1z" fill="currentColor" opacity="0.5"/></svg>
+              <span id="refFileName">Drop audio (WAV, MP3, M4A) or click</span>
+            </div>
+            <input type="file" id="referenceInput" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" class="hidden-input" />
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ── DSP Enhancer ────────────────────────────────────────────────── -->
+      <section class="control-section">
+        <div class="enhancer-header">
+          <div>
+            <label class="section-label">Studio Enhancer</label>
+            <p class="hint-text">DSP pre/post processing chain</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="enhancerToggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="enhancer-chain" id="enhancerChain">
+          <div class="chain-step pre">
+            <span class="chain-label">PRE</span>
+            <span class="chain-items">Highpass · Noise Gate</span>
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-step ai">
+            <span class="chain-label">AI</span>
+            <span class="chain-items">RVC / Seed-VC</span>
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-step post">
+            <span class="chain-label">POST</span>
+            <span class="chain-items">EQ · Compressor · Limiter</span>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- ── Center Panel : Drop Zone + Output ──────────────────────────────── -->
+    <section class="panel panel-main">
+
+      <!-- Input Drop Zone -->
+      <div class="drop-zone drop-zone-lg" id="mainDropZone">
+        <div class="drop-zone-inner">
+          <div class="drop-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="url(#dg)" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M2 17l10 5 10-5" stroke="url(#dg)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M2 12l10 5 10-5" stroke="url(#dg)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <defs>
+                <linearGradient id="dg" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#a78bfa"/>
+                  <stop offset="100%" stop-color="#38bdf8"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <p class="drop-title" id="dropTitle">Drop your audio file here</p>
+          <p class="drop-subtitle">WAV · MP3 · M4A · FLAC · OGG</p>
+          <button class="btn-ghost" id="browseBtn">Browse File</button>
+          <input type="file" id="audioInput" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" class="hidden-input" />
+        </div>
+      </div>
+
+      <!-- File Selected State -->
+      <div class="file-info-bar hidden" id="fileInfoBar">
+        <div class="file-info-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="selectedFileName">—</span>
+          <span class="file-meta" id="fileMeta">—</span>
+        </div>
+        <button class="btn-ghost btn-sm" id="clearFile">✕ Clear</button>
+      </div>
+
+      <!-- Waveform Canvas -->
+      <div class="waveform-container hidden" id="waveformContainer">
+        <canvas id="waveformCanvas" height="80"></canvas>
+      </div>
+
+      <!-- Process Button -->
+      <div class="action-bar">
+        <button class="btn-primary" id="processBtn" disabled>
+          <span class="btn-icon">▶</span>
+          <span class="btn-text">Process Audio</span>
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-container hidden" id="progressContainer">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <p class="progress-label" id="progressLabel">Processing on GPU...</p>
+      </div>
+
+      <!-- Output Result -->
+      <div class="output-card hidden" id="outputCard">
+        <div class="output-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Conversion Complete</span>
+        </div>
+        <div class="output-actions">
+          <button class="btn-secondary" id="downloadBtn">⬇ Download WAV</button>
+          <button class="btn-ghost" id="processAgainBtn">Process Another</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Right Panel : Info + Logs ──────────────────────────────────────── -->
+    <aside class="panel panel-info">
+
+      <section class="control-section">
+        <label class="section-label">Engine Status</label>
+        <div class="status-grid">
+          <div class="status-row">
+            <span class="status-key">Server</span>
+            <span class="status-val" id="serverStatus">—</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">GPU</span>
+            <span class="status-val" id="gpuStatus">—</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">CUDA</span>
+            <span class="status-val" id="cudaStatus">—</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">Mode</span>
+            <span class="status-val" id="modeStatus">Preset</span>
+          </div>
+          <div class="status-row">
+            <span class="status-key">Enhancer</span>
+            <span class="status-val" id="enhancerStatus">On</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="control-section">
+        <label class="section-label">Activity Log</label>
+        <div class="log-box" id="logBox">
+          <p class="log-line log-info">[Vocalis] Initialising...</p>
+        </div>
+      </section>
+
+      <section class="control-section">
+        <label class="section-label">Quick Tips</label>
+        <ul class="tips-list">
+          <li>Use <strong>Preset Mode</strong> for polished, pre-trained voices.</li>
+          <li>Use <strong>Mimic Mode</strong> for any voice — just upload a short clip.</li>
+          <li>Enable <strong>Studio Enhancer</strong> for radio-ready output.</li>
+          <li>Drop models into <code>assets/voice_models/</code> to add more voices.</li>
+        </ul>
+      </section>
+
+    </aside>
+
+  </main>
+
+  <script src="scripts/api.js"></script>
+  <script src="scripts/ui.js"></script>
+  <script src="scripts/app.js"></script>
+</body>
+</html>

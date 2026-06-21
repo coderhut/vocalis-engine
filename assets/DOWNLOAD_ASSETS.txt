@@ -1,0 +1,16 @@
+Place the following files here before running the engine:
+
+1. hubert_base.pt
+   Source: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base.pt
+   Purpose: RVC content extractor (strips speaker identity, keeps speech content)
+
+2. rmvpe.pt
+   Source: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/rmvpe.pt
+   Purpose: RMVPE pitch detector (tracks pitch frame-by-frame for realistic conversion)
+
+3. seed_vc/ folder
+   Source: https://github.com/Plachtaa/seed-vc (follow README for checkpoint download)
+   Purpose: Seed-VC zero-shot voice mimic engine
+
+These files are large (100MB–400MB each) and are not included in the repository.
+Download them once and they never need to change.

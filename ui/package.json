@@ -1,0 +1,10 @@
+{
+  "name": "vocalis-engine-ui",
+  "version": "1.0.0",
+  "description": "Vocalis Engine — Tauri desktop UI",
+  "scripts": {
+    "dev": "cd tauri-shell && npm run tauri dev",
+    "build": "cd tauri-shell && npm run tauri build",
+    "tauri": "cd tauri-shell && npm run tauri"
+  }
+}

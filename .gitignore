@@ -1,0 +1,27 @@
+# Python
+.venv/
+.venv310/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Model files — too large for git (download via assets/DOWNLOAD_ASSETS.txt)
+assets/hubert_base.pt
+assets/rmvpe.pt
+assets/seed_vc/
+assets/voice_models/*.pth
+assets/voice_models/*.index
+
+# Temp job files
+temp/
+
+# Node / Tauri
+ui/node_modules/
+ui/tauri-shell/node_modules/
+ui/tauri-shell/src-tauri/target/
+
+# OS
+.DS_Store
+Thumbs.db
