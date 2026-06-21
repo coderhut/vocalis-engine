@@ -112,9 +112,19 @@
           <div class="drop-zone drop-zone-sm" id="referenceDropZone">
             <div class="drop-zone-inner">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" fill="currentColor" opacity="0.5"/><path d="M19 11c-.55 0-1 .45-1 1-0 3.31-2.69 6-6 6s-6-2.69-6-6c0-.55-.45-1-1-1s-1 .45-1 1c0 3.92 2.92 7.17 6.75 7.72V21H9c-.55 0-1 .45-1 1s.45 1 1 1h6c.55 0 1-.45 1-1s-.45-1-1-1h-1.75v-1.28C16.08 19.17 19 15.92 19 12c0-.55-.45-1-1-1z" fill="currentColor" opacity="0.5"/></svg>
-              <span id="refFileName">Drop audio (WAV, MP3, M4A) or click</span>
+              <span id="refFileName">Drop audio (WAV, MP3) or click</span>
             </div>
             <input type="file" id="referenceInput" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" class="hidden-input" />
+          </div>
+          
+          <div style="margin-top: 12px; text-align: center;">
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Or record from microphone</p>
+            <button class="btn-ghost btn-sm record-btn" id="recordRefBtn" style="width: 100%;">🎙 Record Reference</button>
+            <div class="recording-status hidden" id="recordRefIndicator" style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px;">
+              <span class="pulsing-dot"></span> <span id="recordRefTimer">00:00</span>
+              <button class="btn-primary btn-sm" id="stopRefBtn" style="padding: 2px 8px; font-size: 0.8rem; margin-left: 4px;">Stop</button>
+              <button class="btn-ghost btn-sm" id="discardRefBtn">✕</button>
+            </div>
           </div>
         </section>
 
@@ -173,8 +183,18 @@
           </div>
           <p class="drop-title" id="dropTitle">Drop your audio file here</p>
           <p class="drop-subtitle">WAV · MP3 · M4A · FLAC · OGG</p>
-          <button class="btn-ghost" id="browseBtn">Browse File</button>
+          <button class="btn-ghost" id="browseBtn" style="margin-top: 16px;">Browse File</button>
           <input type="file" id="audioInput" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" class="hidden-input" />
+        </div>
+      </div>
+      
+      <div class="record-section" id="mainRecordSection" style="display: flex; flex-direction: column; align-items: center;">
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Or record directly from your microphone</p>
+        <button class="btn-secondary record-btn" id="recordBtn" style="width: 260px;">🎙 Record Audio</button>
+        <div class="recording-status hidden" id="recordingIndicator" style="margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <span class="pulsing-dot"></span> <span id="recordTimer" style="font-family: monospace;">00:00</span>
+          <button class="btn-primary btn-sm" id="stopRecordingBtn" style="padding: 4px 12px; font-size: 0.85rem; margin-left: 8px;">Stop & Use</button>
+          <button class="btn-ghost btn-sm" id="discardRecordingBtn">✕ Cancel</button>
         </div>
       </div>
 

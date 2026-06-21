@@ -151,7 +151,10 @@ function setupDropZone(zoneId, inputId, onFile) {
   const zone = document.getElementById(zoneId);
   const input = document.getElementById(inputId);
 
-  zone.addEventListener('click', () => input.click());
+  zone.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    input.click();
+  });
   input.addEventListener('click', (e) => e.stopPropagation());
   input.addEventListener('change', () => { if (input.files[0]) onFile(input.files[0]); });
 

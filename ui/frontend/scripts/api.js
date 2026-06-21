@@ -97,6 +97,32 @@ const Api = {
     const res = await fetch(this.getDownloadUrl(jobId));
     if (!res.ok) throw new Error(`Download failed: ${res.status}`);
     const blob = await res.blob();
+    const buffer = await blob.arrayBuffer();
+
+    // Check if we are running inside Tauri
+    if (window.__TAURI_INTERNALS__) {
+      try {
+        const { save } = window.__TAURI__.dialog;
+        const { writeFile } = window.__TAURI__.fs;
+        
+        const savePath = await save({
+          filters: [{ name: 'Audio', extensions: ['wav'] }],
+          defaultPath: filename,
+        });
+
+        if (savePath) {
+          // If the user didn't cancel the dialog, save the file
+          await writeFile(savePath, new Uint8Array(buffer));
+          console.log(`Saved to ${savePath}`);
+        }
+        return;
+      } catch (err) {
+        console.error("Tauri save failed:", err);
+        // Fall through to browser download if Tauri save fails
+      }
+    }
+
+    // Fallback for development in browser
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

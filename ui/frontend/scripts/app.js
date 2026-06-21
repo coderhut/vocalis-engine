@@ -41,6 +41,20 @@ const els = {
   refFileName:      $('refFileName'),
   browseBtn:        $('browseBtn'),
   audioInput:       $('audioInput'),
+  mainRecordSection:$('mainRecordSection'),
+  
+  // Recording
+  recordBtn:        $('recordBtn'),
+  recordingIndicator:$('recordingIndicator'),
+  recordTimer:      $('recordTimer'),
+  stopRecordingBtn: $('stopRecordingBtn'),
+  discardRecordingBtn:$('discardRecordingBtn'),
+  
+  recordRefBtn:     $('recordRefBtn'),
+  recordRefIndicator:$('recordRefIndicator'),
+  recordRefTimer:   $('recordRefTimer'),
+  stopRefBtn:       $('stopRefBtn'),
+  discardRefBtn:    $('discardRefBtn'),
 };
 
 /* ── Initialise ───────────────────────────────────────────────────── */
@@ -150,8 +164,18 @@ function setupEventListeners() {
   // Clear file
   els.clearFile.addEventListener('click', clearAudioFile);
 
+  // Recording (Main Audio)
+  els.recordBtn.addEventListener('click', (e) => { e.stopPropagation(); Recorder.start('audio'); });
+  els.stopRecordingBtn.addEventListener('click', (e) => { e.stopPropagation(); Recorder.stop(); });
+  els.discardRecordingBtn.addEventListener('click', (e) => { e.stopPropagation(); Recorder.discard(); });
+
   // Reference drop zone (mimic mode)
   setupDropZone('referenceDropZone', 'referenceInput', handleReferenceFile);
+
+  // Recording (Reference Audio)
+  els.recordRefBtn.addEventListener('click', (e) => { e.stopPropagation(); Recorder.start('reference'); });
+  els.stopRefBtn.addEventListener('click', (e) => { e.stopPropagation(); Recorder.stop(); });
+  els.discardRefBtn.addEventListener('click', (e) => { e.stopPropagation(); Recorder.discard(); });
 
   // Process button
   els.processBtn.addEventListener('click', processAudio);
@@ -182,6 +206,100 @@ function setMode(mode) {
   updateProcessButton();
 }
 
+/* ── Recording ────────────────────────────────────────────────────── */
+
+const Recorder = {
+  stream: null,
+  mediaRecorder: null,
+  chunks: [],
+  timerInterval: null,
+  isRecording: false,
+  startTime: 0,
+  targetType: null, // 'audio' | 'reference'
+
+  async start(type) {
+    if (this.isRecording) return;
+    this.targetType = type;
+    
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      Log.error('Microphone access denied or not found. Check Windows Privacy settings.');
+      return;
+    }
+
+    this.mediaRecorder = new MediaRecorder(this.stream, { mimeType: 'audio/webm' });
+    this.chunks = [];
+
+    this.mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) this.chunks.push(e.data);
+    };
+
+    this.mediaRecorder.onstop = () => {
+      this.stream.getTracks().forEach(t => t.stop());
+      clearInterval(this.timerInterval);
+      this.updateUI(false);
+
+      if (this.chunks.length > 0) {
+        const blob = new Blob(this.chunks, { type: 'audio/webm' });
+        const file = new File([blob], `recorded_${this.targetType}_${Date.now()}.webm`, { type: 'audio/webm' });
+        if (this.targetType === 'audio') {
+          handleAudioFile(file);
+        } else {
+          handleReferenceFile(file);
+        }
+      }
+      this.isRecording = false;
+    };
+
+    this.mediaRecorder.start();
+    this.isRecording = true;
+    this.startTime = Date.now();
+    this.updateUI(true);
+
+    this.timerInterval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+      const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const secs = String(elapsed % 60).padStart(2, '0');
+      const timeStr = `${mins}:${secs}`;
+      
+      if (this.targetType === 'audio') {
+        els.recordTimer.textContent = timeStr;
+      } else {
+        els.recordRefTimer.textContent = timeStr;
+      }
+
+      if (elapsed >= 60) {
+        this.stop(); // Auto stop at 60 seconds
+      }
+    }, 1000);
+  },
+
+  stop() {
+    if (this.isRecording && this.mediaRecorder) {
+      this.mediaRecorder.stop();
+    }
+  },
+
+  discard() {
+    if (this.isRecording && this.mediaRecorder) {
+      this.chunks = []; // clear chunks before stopping
+      this.mediaRecorder.stop();
+      Log.info('Recording cancelled.');
+    }
+  },
+
+  updateUI(isRecording) {
+    if (this.targetType === 'audio') {
+      els.recordBtn.classList.toggle('hidden', isRecording);
+      els.recordingIndicator.classList.toggle('hidden', !isRecording);
+    } else {
+      els.recordRefBtn.classList.toggle('hidden', isRecording);
+      els.recordRefIndicator.classList.toggle('hidden', !isRecording);
+    }
+  }
+};
+
 /* ── Audio File Handling ──────────────────────────────────────────── */
 
 async function handleAudioFile(file) {
@@ -190,6 +308,7 @@ async function handleAudioFile(file) {
   els.fileMeta.textContent = formatFileSize(file.size);
   els.fileInfoBar.classList.remove('hidden');
   els.mainDropZone.classList.add('hidden');
+  els.mainRecordSection.classList.add('hidden');
 
   Log.info(`Audio loaded: ${file.name} (${formatFileSize(file.size)})`);
   await Waveform.draw(file);
@@ -201,6 +320,7 @@ function clearAudioFile() {
   els.audioInput.value = '';
   els.fileInfoBar.classList.add('hidden');
   els.mainDropZone.classList.remove('hidden');
+  els.mainRecordSection.classList.remove('hidden');
   els.outputCard.classList.add('hidden');
   Waveform.clear();
   updateProcessButton();
