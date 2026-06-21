@@ -22,6 +22,9 @@ ui/node_modules/
 ui/tauri-shell/node_modules/
 ui/tauri-shell/src-tauri/target/
 
+# Local Docs
+nsr-docs/
+
 # OS
 .DS_Store
 Thumbs.db
