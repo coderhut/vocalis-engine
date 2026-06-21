@@ -64,5 +64,7 @@ This script will automatically:
 
 ### Features
 - **Universal Format Support**: Drop in MP3, M4A, FLAC, or WAV. The engine normalizes it automatically using a bundled standalone FFmpeg decoder.
+- **RVC Preset Mode**: Transform voices using any pre-trained `.pth` RVC model. Pitch shift up to 12 semitones in either direction.
+- **Instant Mimic Mode**: Zero-shot voice cloning powered by **Seed-VC**. Upload a 5-10 second clip of any voice, and the engine will instantly mimic it without any training required.
 - **Studio Enhancer**: Automatically applies a pre-enhancement noise gate and a post-enhancement broadcast-style mastering chain (EQ tailored to target gender, compression, and limiting).
-- **Pitch Shifting**: Shift the pitch up to 12 semitones in either direction.
+- **Auto-Caching**: The engine automatically downloads required HuggingFace models for Seed-VC in the background during its first boot.

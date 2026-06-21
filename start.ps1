@@ -33,7 +33,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", $engineCmd
 
 # ── Step 2: Wait for the server to be ready ───────────────────────────────────
 Write-Host "[  ] Waiting for engine to be ready..." -ForegroundColor Gray
-$maxWait = 60
+$maxWait = 300
 $waited  = 0
 
 while ($waited -lt $maxWait) {

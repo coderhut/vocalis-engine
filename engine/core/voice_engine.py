@@ -43,9 +43,18 @@ class VoiceEngine:
         # RVC inference wrapper — loads HuBERT and RMVPE internally
         self.rvc = RVCInference(device=self.device)
 
-        # Seed-VC will be wired in once the integration is confirmed
-        # (direct repo clone vs pip install decision pending)
-        self.seed_vc = None
+        # Seed-VC integration
+        import sys
+        seed_vc_path = os.path.join(os.path.dirname(__file__), "seed_vc")
+        if seed_vc_path not in sys.path:
+            sys.path.append(seed_vc_path)
+            
+        try:
+            from seed_vc_wrapper import SeedVCWrapper
+            self.seed_vc = SeedVCWrapper(device=torch.device(self.device))
+        except Exception as e:
+            print(f"[VoiceEngine] Warning: Failed to load Seed-VC: {e}")
+            self.seed_vc = None
 
         print(f"[VoiceEngine] Initialised | device={self.device}")
 
@@ -149,12 +158,34 @@ class VoiceEngine:
             sf.write(input_path, audio, sr)
 
         # Stage 2 — Seed-VC zero-shot conversion
-        # TODO: uncomment once Seed-VC integration method is confirmed
-        # self.seed_vc.convert(
-        #     source=input_path,
-        #     reference=reference_path,
-        #     output=output_path,
-        # )
+        if self.seed_vc is None:
+            raise Exception("Seed-VC engine is not loaded. Please check logs.")
+            
+        print("[VoiceEngine] Running Seed-VC inference...")
+        # seed_vc.convert_voice streams or returns audio depending on stream_output.
+        # Since it contains 'yield', it returns a generator object.
+        audio_gen = self.seed_vc.convert_voice(
+            source=input_path,
+            target=reference_path,
+            diffusion_steps=10,
+            length_adjust=1.0,
+            inference_cfg_rate=0.7,
+            f0_condition=False,
+            stream_output=False
+        )
+        
+        audio_out = None
+        try:
+            while True:
+                next(audio_gen)
+        except StopIteration as e:
+            audio_out = e.value
+            
+        if audio_out is None:
+            raise Exception("Seed-VC returned no audio data.")
+        
+        # Save the raw output from Seed-VC to disk before post-processing
+        sf.write(output_path, audio_out, 22050)
 
         # Stage 3 — Post-enhancement
         if enhance and os.path.exists(output_path):
